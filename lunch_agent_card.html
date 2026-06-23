@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>점심 메뉴 추천 Agent</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a18;padding:2rem 1rem}
+.container{max-width:720px;margin:0 auto}
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:2px 8px;border-radius:6px}
+.badge-green{background:#EAF3DE;color:#3B6D11}
+.badge-amber{background:#FAEEDA;color:#854F0B}
+.badge-red{background:#FCEBEB;color:#A32D2D}
+.badge-blue{background:#E6F1FB;color:#185FA5}
+.badge-gray{background:#F1EFE8;color:#5F5E5A}
+.badge-purple{background:#EEEDFE;color:#534AB7}
+.rank-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;flex-shrink:0}
+.r1{background:#FAEEDA;color:#854F0B}
+.r2{background:#E6F1FB;color:#185FA5}
+.r3{background:#EAF3DE;color:#3B6D11}
+.card{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
+.divider{border:none;border-top:0.5px solid rgba(0,0,0,0.1);margin:.5rem 0}
+.tab-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab-btn{padding:5px 14px;border-radius:8px;border:0.5px solid rgba(0,0,0,0.2);background:transparent;cursor:pointer;font-size:13px;color:#666;font-family:inherit}
+.tab-btn.active{background:#f0efea;color:#1a1a18;border-color:rgba(0,0,0,0.35)}
+.tab-content{display:none}
+.tab-content.show{display:block}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:1.5rem}
+.metric{background:#f5f5f0;border-radius:8px;padding:.75rem 1rem}
+.metric-label{font-size:12px;color:#888;margin-bottom:4px}
+.metric-val{font-size:20px;font-weight:500}
+.section-title{font-size:12px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.person-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid rgba(0,0,0,0.08)}
+.person-row:last-child{border-bottom:none}
+.avatar{width:30px;height:30px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#185FA5;flex-shrink:0}
+.person-name{font-size:13px;font-weight:500;width:55px;flex-shrink:0}
+.person-tags{display:flex;gap:4px;flex-wrap:wrap}
+.alert-box{background:#FAEEDA;border:0.5px solid #EF9F27;border-radius:8px;padding:.75rem 1rem;margin-bottom:10px;font-size:13px;color:#854F0B}
+.script-box{background:#f5f5f0;border-left:3px solid #B5D4F4;padding:.75rem 1rem;font-size:13px;line-height:1.7;margin-bottom:10px}
+.notice-box{background:#f5f5f0;border-radius:8px;padding:1rem 1.25rem;font-size:13px;line-height:1.8;white-space:pre-line}
+.excluded-row{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:0.5px solid rgba(0,0,0,0.08);font-size:13px}
+.excluded-row:last-child{border-bottom:none}
+.x-icon{color:#A32D2D;font-size:15px;flex-shrink:0;margin-top:1px}
+.agent-name{font-size:22px;font-weight:500;margin-bottom:4px}
+.agent-sub{font-size:14px;color:#888;margin-bottom:1.5rem}
+.top-header{margin-bottom:1.5rem}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="top-header">
+  <div class="agent-name"><i class="ti ti-tool" style="font-size:20px;vertical-align:-2px;margin-right:8px"></i>점심 메뉴 추천 Agent</div>
+  <div class="agent-sub">제약 조건 기반으로 후보를 필터링하고, 참석자 취향·알러지를 교차 확인해 최적 식당을 추천합니다</div>
+</div>
+
+<div class="grid3">
+  <div class="metric"><div class="metric-label">참석자</div><div class="metric-val">12명</div></div>
+  <div class="metric"><div class="metric-label">1인 예산</div><div class="metric-val">~14,000</div></div>
+  <div class="metric"><div class="metric-label">가용 시간</div><div class="metric-val">45분</div></div>
+</div>
+
+<div class="tab-row">
+  <button class="tab-btn active" onclick="showTab('top3',this)">🏆 TOP 3 추천</button>
+  <button class="tab-btn" onclick="showTab('people',this)">👥 참석자 분석</button>
+  <button class="tab-btn" onclick="showTab('excluded',this)">✗ 제외 식당</button>
+  <button class="tab-btn" onclick="showTab('script',this)">📞 예약 스크립트</button>
+  <button class="tab-btn" onclick="showTab('notice',this)">📢 참석자 공지</button>
+</div>
+
+<div id="top3" class="tab-content show">
+  <div class="section-title">추천 후보 TOP 3</div>
+
+  <div class="card" style="border:2px solid #B5D4F4">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div class="rank-num r1">1</div>
+      <div>
+        <div style="font-size:16px;font-weight:500">온담한상</div>
+        <div style="font-size:12px;color:#888">한식 · 도보 7분 · 11,000~14,000원</div>
+      </div>
+      <div style="margin-left:auto;display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+        <span class="badge badge-blue">1순위 추천</span>
+        <span class="badge badge-green">계산서 가능</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:13px;line-height:1.7;margin-bottom:8px">예산 상한(14,000원)과 정확히 맞아떨어지며, 룸 1개 확보로 문대표 고객 동행 대응 가능. 제육정식·순두부·비빔밥으로 한식 선호자(김대리·최부장·오매니저·남PM·문대표) 5명을 커버. 국물 메뉴로 김대리 만족, 조용한 룸으로 최부장·문대표 만족. 예약 가능해 대기 없이 입장.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px">
+      <span class="badge badge-green">한식 선호 5명 충족</span>
+      <span class="badge badge-green">룸 예약 가능</span>
+      <span class="badge badge-amber">알러지 교차 없음</span>
+      <span class="badge badge-blue">도보 7분</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div class="rank-num r2">2</div>
+      <div>
+        <div style="font-size:16px;font-weight:500">라이트키친</div>
+        <div style="font-size:12px;color:#888">혼합 · 도보 10분 · 11,000~15,000원</div>
+      </div>
+      <div style="margin-left:auto;display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+        <span class="badge badge-blue">2순위</span>
+        <span class="badge badge-green">계산서 가능</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:13px;line-height:1.7;margin-bottom:8px">채식 지향(송사원)·샐러드 선호(박선임) 모두 수용. 포케·샌드위치·파스타로 다양한 취향 커버. 혼잡도 낮아 12명 착석 원활하고 대기 없이 복귀 가능. 다만 도보 10분으로 상한선, 비 예보 시 우산 지참 필수.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px">
+      <span class="badge badge-green">채식·샐러드 수용</span>
+      <span class="badge badge-green">혼잡도 낮음</span>
+      <span class="badge badge-amber">도보 10분 (상한)</span>
+      <span class="badge badge-purple">메뉴 다양성 최고</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div class="rank-num r3">3</div>
+      <div>
+        <div style="font-size:16px;font-weight:500">미도덮밥</div>
+        <div style="font-size:12px;color:#888">일식 · 도보 5분 · 10,500~15,500원</div>
+      </div>
+      <div style="margin-left:auto;display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+        <span class="badge badge-blue">3순위</span>
+        <span class="badge badge-amber">예약 불가</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:13px;line-height:1.7;margin-bottom:8px">가장 가까운 5분 거리, 회전이 빨라 시간 압박 상황에 강점. 이책임·유대리·한주임 일식 선호. 단, 예약 불가 + 혼잡도 높음으로 대기 발생 시 13:20 복귀 위협. 3순위로 배치하되, 앞 두 곳 예약 실패 시 대안.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px">
+      <span class="badge badge-green">도보 5분 최단</span>
+      <span class="badge badge-green">회전 빠름</span>
+      <span class="badge badge-red">예약 불가</span>
+      <span class="badge badge-red">혼잡도 높음</span>
+    </div>
+  </div>
+</div>
+
+<div id="people" class="tab-content">
+  <div class="section-title">참석자별 위험 요소 확인</div>
+  <div class="alert-box"><i class="ti ti-alert-triangle" style="vertical-align:-2px;margin-right:6px"></i><strong>알러지 주의:</strong> 박선임 — 새우 알러지 / 오매니저 — 유당 민감 / 송사원 — 채식 지향(육류 최소화)</div>
+  <div class="card" style="padding:.75rem 1rem">
+    <div class="person-row"><div class="avatar">김</div><div class="person-name">김대리</div><div class="person-tags"><span class="badge badge-blue">한식·국물</span><span class="badge badge-red">매운음식 ✗</span></div></div>
+    <div class="person-row"><div class="avatar">이</div><div class="person-name">이책임</div><div class="person-tags"><span class="badge badge-blue">일식·덮밥</span><span class="badge badge-gray">빠른 식사</span></div></div>
+    <div class="person-row"><div class="avatar">박</div><div class="person-name">박선임</div><div class="person-tags"><span class="badge badge-blue">샐러드</span><span class="badge badge-red">새우 알러지 ⚠</span><span class="badge badge-red">해산물 ✗</span></div></div>
+    <div class="person-row"><div class="avatar">최</div><div class="person-name">최부장</div><div class="person-tags"><span class="badge badge-blue">한식·고기</span><span class="badge badge-gray">조용한 장소</span><span class="badge badge-red">면류 ✗</span></div></div>
+    <div class="person-row"><div class="avatar">정</div><div class="person-name">정사원</div><div class="person-tags"><span class="badge badge-blue">양식·버거</span><span class="badge badge-red">국물 ✗</span></div></div>
+    <div class="person-row"><div class="avatar">오</div><div class="person-name">오매니저</div><div class="person-tags"><span class="badge badge-blue">비빔밥</span><span class="badge badge-red">유당 민감 ⚠</span><span class="badge badge-green">계산서 필수</span></div></div>
+    <div class="person-row"><div class="avatar">한</div><div class="person-name">한주임</div><div class="person-tags"><span class="badge badge-blue">중식·덮밥</span><span class="badge badge-red">생선 ✗</span></div></div>
+    <div class="person-row"><div class="avatar">강</div><div class="person-name">강책임</div><div class="person-tags"><span class="badge badge-blue">고기·찌개</span><span class="badge badge-red">샐러드만 ✗</span></div></div>
+    <div class="person-row"><div class="avatar">유</div><div class="person-name">유대리</div><div class="person-tags"><span class="badge badge-blue">분식·일식</span><span class="badge badge-red">고수 ✗</span><span class="badge badge-amber">예산 중요</span></div></div>
+    <div class="person-row"><div class="avatar">송</div><div class="person-name">송사원</div><div class="person-tags"><span class="badge badge-blue">샐러드</span><span class="badge badge-red">채식 지향 ⚠</span><span class="badge badge-red">매운음식 ✗</span></div></div>
+    <div class="person-row"><div class="avatar">남</div><div class="person-name">남PM</div><div class="person-tags"><span class="badge badge-blue">한식·중식</span><span class="badge badge-red">대기 긴 곳 ✗</span><span class="badge badge-amber">12:50 복귀</span></div></div>
+    <div class="person-row"><div class="avatar">문</div><div class="person-name">문대표</div><div class="person-tags"><span class="badge badge-blue">정갈한 한식</span><span class="badge badge-red">시끄러운 곳 ✗</span><span class="badge badge-purple">고객 동행 가능</span></div></div>
+  </div>
+</div>
+
+<div id="excluded" class="tab-content">
+  <div class="section-title">제외 후보 및 이유</div>
+  <div class="card" style="padding:.75rem 1rem">
+    <div class="excluded-row"><i class="ti ti-x x-icon"></i><div><strong style="font-size:13px">푸른샐러드</strong><span style="font-size:12px;color:#888;margin-left:6px">샐러드 전문 · 9,500~13,000원</span><br><span style="font-size:12px;color:#888">강책임 "샐러드만 비선호" + 12명 포만감 불충분 우려. 고기·찌개류 없음.</span></div></div>
+    <div class="excluded-row"><i class="ti ti-x x-icon"></i><div><strong style="font-size:13px">청운반점</strong><span style="font-size:12px;color:#888;margin-left:6px">중식 · 8,000~12,000원 · 도보 9분</span><br><span style="font-size:12px;color:#888">짜장·짬뽕 고수 함유 (유대리 비선호). 매운 짬뽕 — 김대리·송사원 불편. 단체 메뉴 다양성 부족. 계산서 여부 미확인.</span></div></div>
+    <div class="excluded-row"><i class="ti ti-x x-icon"></i><div><strong style="font-size:13px">브라운버거</strong><span style="font-size:12px;color:#888;margin-left:6px">양식 · 12,500~16,500원 · 도보 4분</span><br><span style="font-size:12px;color:#888">가격 상한(16,500원) 초과 항목 존재. 좌석 협소 — 12명 수용 불가. 예약 불가. 국물 없어 김대리 불만.</span></div></div>
+    <div class="excluded-row"><i class="ti ti-x x-icon"></i><div><strong style="font-size:13px">곰탕집</strong><span style="font-size:12px;color:#888;margin-left:6px">한식 · 12,000~18,000원 · 도보 8분</span><br><span style="font-size:12px;color:#888">가격 상한 18,000원 — 예산 최대(16,000원) 초과. 국물 메뉴만 있어 정사원·한주임 선택지 없음. 메뉴 다양성 부족.</span></div></div>
+  </div>
+</div>
+
+<div id="script" class="tab-content">
+  <div class="section-title">예약 전화 스크립트</div>
+  <div class="alert-box"><i class="ti ti-clock" style="vertical-align:-2px;margin-right:6px"></i>전화 타이밍: 오전 11시 이전 추천 / 담당자 없을 경우 재시도</div>
+  <div class="script-box">
+    안녕하세요, 점심 예약 문의드립니다.<br><br>
+    오늘 <strong>12시 10분</strong>에 <strong>12명</strong>이 방문 예정인데요,<br>
+    룸 또는 단체석 예약 가능한지 확인 부탁드립니다.<br><br>
+    네, 감사합니다. 그리고 식사 후 <strong>계산서(세금계산서)</strong> 발행 가능하신가요?<br><br>
+    ——(확인 후)——<br><br>
+    좋습니다. 예약자 성함은 <strong>[이름]</strong>으로 해주시고,<br>
+    연락처는 <strong>[전화번호]</strong>로 부탁드립니다.<br><br>
+    12시 10분 12명, 룸 예약, 계산서 발행 — 맞죠?<br>
+    감사합니다!
+  </div>
+  <div style="font-size:12px;color:#888;margin-top:4px">온담한상 대표 메뉴: 제육정식 · 순두부 · 비빔밥 (11,000~14,000원)</div>
+</div>
+
+<div id="notice" class="tab-content">
+  <div class="section-title">참석자 공지문</div>
+  <div class="notice-box">📍 오늘 점심 안내드립니다.
+
+식당: 온담한상 (도보 약 7분)
+출발: 12:10 정각 (로비 집합)
+복귀: 13:10까지 (오후 실습 13:20 시작)
+
+메뉴: 제육정식 / 순두부 / 비빔밥
+가격: 11,000~14,000원 (1인 기준)
+
+🌧 비 예보 — 우산 챙겨주세요!
+
+※ 알러지·식이 제한이 있으신 분은
+  식당 도착 후 직원에게 말씀해 주세요.
+
+늦지 않게 함께 출발해요 :)</div>
+</div>
+
+</div>
+
+<script>
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('show'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('show');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
